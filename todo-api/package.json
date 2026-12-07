@@ -1,0 +1,14 @@
+{
+    "name": "todo-api",
+    "version": "1.0.0",
+    "description": "Todo REST API using Node.js",
+    "main": "server.js",
+    "scripts": {
+        "start": "node server.js",
+        "dev": "nodemon server.js"
+    },
+    "license": "ISC",
+    "devDependencies": {
+        "nodemon": "^3.1.14"
+    }
+}
