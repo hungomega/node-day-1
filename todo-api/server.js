@@ -3,19 +3,18 @@ const http = require("http");
 const PORT = process.env.PORT || 3000;
 
 const server = http.createServer(async (req, res) => {
-    // Xử lý CORS
+    // Lấy riêng pathname, không bao gồm query string.
+    // Phải đặt bên trong callback vì req chỉ tồn tại ở đây.
+    const pathname = new URL(req.url, `http://${req.headers.host}`).pathname;
 
-    // những origin được phép truy cập vào server
+    // Xử lý CORS
     const allowedOrigins = [
         "http://localhost:5173",
         "https://hungomega.github.io",
     ];
 
-    // req.headers : chứa thông tin header của request
-    // origin: cho biết request được gửi đến từ website nào
     const origin = req.headers.origin;
 
-    // Nếu origin nằm trong danh sách cho phép thì Backend trả về header:
     if (allowedOrigins.includes(origin)) {
         res.setHeader("Access-Control-Allow-Origin", origin);
     }
@@ -33,32 +32,43 @@ const server = http.createServer(async (req, res) => {
         res.end();
         return;
     }
-    // viết endpoint 1: GET /api/tasks để trả về danh sách các task
-    if (req.method === "GET" && req.url === "/api/tasks") {
-        // Thiết lập HTTP Response
-        res.writeHead(200, { "Content-Type": "application/json" }); // Thiết lập HTTP Response
+
+    // Endpoint 1: GET /api/tasks
+    if (req.method === "GET" && pathname === "/api/tasks") {
+        res.writeHead(200, {
+            "Content-Type": "application/json",
+        });
+
         res.end(JSON.stringify(tasks));
         return;
     }
 
-    // viết endpoint 2: GET /api/tasks/:id để trả về task theo id
-
-    if (req.method === "GET" && req.url.startsWith("/api/tasks/")) {
-        const id = Number(req.url.split("/")[3]);
+    // Endpoint 2: GET /api/tasks/:id
+    if (req.method === "GET" && pathname.startsWith("/api/tasks/")) {
+        const id = Number(pathname.split("/")[3]);
         const task = tasks.find((item) => item.id === id);
+
         if (!task) {
-            res.writeHead(404, { "Content-Type": "application/json" });
+            res.writeHead(404, {
+                "Content-Type": "application/json",
+            });
+
             res.end(JSON.stringify({ error: "Task not found" }));
             return;
         }
-        res.writeHead(200, { "Content-Type": "application/json" });
+
+        res.writeHead(200, {
+            "Content-Type": "application/json",
+        });
+
         res.end(JSON.stringify(task));
-        return; // Thêm dòng này
+        return;
     }
 
     // Endpoint 3: POST /api/tasks
-    if (req.method === "POST" && req.url === "/api/tasks") {
+    if (req.method === "POST" && pathname === "/api/tasks") {
         let body = "";
+
         req.on("data", (chunk) => {
             body += chunk;
         });
@@ -71,10 +81,9 @@ const server = http.createServer(async (req, res) => {
                 title: data.title,
                 isCompleted: false,
             };
-            // Bước 2: Thêm task vào mảng
+
             tasks.push(newTask);
 
-            // Bước 3: Trả response
             res.writeHead(201, {
                 "Content-Type": "application/json",
             });
@@ -82,13 +91,14 @@ const server = http.createServer(async (req, res) => {
             res.end(JSON.stringify(newTask));
         });
 
-        return; // Ngăn chạy xuống phần 404
+        return;
     }
 
     // Endpoint 4: PUT /api/tasks/:id
-    if (req.method === "PUT" && req.url.startsWith("/api/tasks/")) {
-        const id = Number(req.url.split("/")[3]);
+    if (req.method === "PUT" && pathname.startsWith("/api/tasks/")) {
+        const id = Number(pathname.split("/")[3]);
         const task = tasks.find((item) => item.id === id);
+
         let body = "";
 
         req.on("data", (chunk) => {
@@ -104,6 +114,7 @@ const server = http.createServer(async (req, res) => {
                 res.end(JSON.stringify({ error: "Task not found" }));
                 return;
             }
+
             const data = JSON.parse(body);
 
             task.title = data.title;
@@ -115,17 +126,18 @@ const server = http.createServer(async (req, res) => {
 
             res.end(JSON.stringify(task));
         });
+
         return;
     }
+
     // Endpoint 5: DELETE /api/tasks/:id
-    if (req.method === "DELETE" && req.url.startsWith("/api/tasks/")) {
-        const id = Number(req.url.split("/")[3]);
+    if (req.method === "DELETE" && pathname.startsWith("/api/tasks/")) {
+        const id = Number(pathname.split("/")[3]);
 
         const index = tasks.findIndex((item) => item.id === id);
 
         if (index === -1) {
             res.writeHead(404, {
-                // Thiết lập HTTP status là 404 và kiểu dữ liệu trả về là JSON
                 "Content-Type": "application/json",
             });
 
@@ -139,21 +151,23 @@ const server = http.createServer(async (req, res) => {
             "Content-Type": "application/json",
         });
 
-        res.end(JSON.stringify({ message: "Task deleted successfully" }));
+        res.end(
+            JSON.stringify({
+                message: "Task deleted successfully",
+            }),
+        );
+
         return;
     }
 
-    // 7. Endpoint /bypass-cors
+    // Endpoint 6: /bypass-cors
     if (req.url.startsWith("/bypass-cors")) {
         const fullUrl = new URL(req.url, `http://${req.headers.host}`);
 
-        const queryParams = fullUrl.searchParams;
-
-        const targetUrl = queryParams.get("url");
+        const targetUrl = fullUrl.searchParams.get("url");
 
         console.log(targetUrl);
 
-        // Kiểm tra targetUrl ở đây
         if (!targetUrl) {
             res.writeHead(400, {
                 "Content-Type": "application/json",
@@ -173,11 +187,14 @@ const server = http.createServer(async (req, res) => {
         for await (const chunk of req) {
             body += chunk;
         }
+
         try {
             const response = await fetch(targetUrl, {
                 method: req.method,
                 headers: req.headers["content-type"]
-                    ? { "Content-Type": req.headers["content-type"] }
+                    ? {
+                          "Content-Type": req.headers["content-type"],
+                      }
                     : {},
 
                 body: ["GET", "HEAD"].includes(req.method)
@@ -212,14 +229,20 @@ const server = http.createServer(async (req, res) => {
         return;
     }
 
-    res.writeHead(404);
+    // Không tìm thấy endpoint
+    res.writeHead(404, {
+        "Content-Type": "text/plain",
+    });
+
     res.end("Not Found");
 });
 
+// Khởi chạy server
 server.listen(PORT, "0.0.0.0", () => {
     console.log(`Server is running on port ${PORT}`);
 });
 
+// Dữ liệu mẫu
 let tasks = [
     {
         id: 1,
