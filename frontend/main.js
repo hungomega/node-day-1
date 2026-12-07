@@ -1,3 +1,4 @@
+const BASE_API = import.meta.env.VITE_BASE_API;
 // ==================================================
 // 1. KHAI BÁO CÁC PHẦN TỬ HTML VÀ BIẾN TOÀN CỤC
 // Lấy các phần tử giao diện và khai báo trạng thái của ứng dụng.
@@ -6,7 +7,6 @@
 const $ = document.querySelector.bind(document);
 const $$ = document.querySelectorAll.bind(document);
 
-const BASE_API = import.meta.env.VITE_BASE_API;
 
 const addBtn = $(".add-btn");
 const addTaskModal = $("#addTaskModal");
